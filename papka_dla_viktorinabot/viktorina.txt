@@ -1,0 +1,83 @@
+quiz = [
+    {
+        "question": "какая игра принадлежит компании mojang",
+        "options": ["roblox", "minecraft", "terraria"],
+        "correct": 2,
+        "hint": "это игра с блоками"
+    },
+    {
+        "question": "в какой игре нужно строить и выживать в мире зомби",
+        "options": ["fortnite", "minecraft", "the sims"],
+        "correct": 2,
+        "hint": "там есть криперы"
+    },
+    {
+        "question": "какая игра про гоночные машины",
+        "options": ["need for speed", "tetris", "pac-man"],
+        "correct": 1,
+        "hint": "в названии есть скорость"
+    },
+    {
+        "question": "какая игра считается классикой головоломок с падающими фигурами",
+        "options": ["tetris", "doom", "mario"],
+        "correct": 1,
+        "hint": "фигуры из квадратиков"
+    },
+    {
+        "question": "кто главный герой серии игр про марио",
+        "options": ["луиджи", "марио", "соник"],
+        "correct": 2,
+        "hint": "водопроводчик в красной кепке"
+    }
+]
+
+
+def run_quiz():
+    score = 0
+    for i, item in enumerate(quiz, start=1):
+        print(f"вопрос {i}")
+        print(item["question"])
+        for j, option in enumerate(item["options"], start=1):
+            print(f"{j}. {option}")
+        answer = int(input("ваш ответ: "))
+        if answer == item["correct"]:
+            print("верно")
+            score += 1
+        else:
+            correct_text = item["options"][item["correct"] - 1]
+            print(f"неверно правильный ответ {item['correct']} {correct_text}")
+            print(f"подсказка {item['hint']}")
+        print(f"ваш счёт {score} из {i}")
+        print()
+    print(f"викторина завершена ваш счёт {score} из {len(quiz)}")
+
+
+def show_help():
+    print("доступные команды")
+    print("викторина начать викторину")
+    print("помощь список команд")
+    print("выход пока до свидания завершить работу")
+
+
+def main():
+    print("привет я бот викторина")
+    show_help()
+    while True:
+        command = input("введите команду: ").strip().lower()
+        if command == "викторина":
+            run_quiz()
+            again = input("пройти ещё раз да или нет: ").strip().lower()
+            if again == "да":
+                run_quiz()
+        elif command == "помощь":
+            show_help()
+        elif command in ("выход", "пока", "до свидания"):
+            print("спасибо за общение")
+            print("до новых встреч")
+            break
+        else:
+            print("такой команды нет")
+            print("введите команду помощь чтобы увидеть список доступных команд")
+
+
+main()
