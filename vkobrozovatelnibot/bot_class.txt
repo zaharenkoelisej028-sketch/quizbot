@@ -1,0 +1,174 @@
+import random
+from user_class import User
+from keyboards import (
+    main_menu_kb, topics_kb, topic_actions_kb,
+    task_options_kb, back_to_menu_kb
+)
+from functions import load_json, save_json, now_str
+
+
+class VKChatBot:
+    def __init__(self, vk, history_path="data/history.json",
+                 content_path="data/content.json"):
+        self.vk = vk
+        self.history_path = history_path
+        self.content = load_json(content_path, {"topics": {}})
+        self.history = load_json(history_path, {})
+        self.users = {}
+
+    def log(self, user_id, sender, text):
+        uid = str(user_id)
+        entry = self.history.setdefault(
+            uid, {"messages": [], "quiz_results": []}
+        )
+        entry["messages"].append(
+            {"from": sender, "text": text, "time": now_str()}
+        )
+        save_json(self.history_path, self.history)
+
+    def get_user(self, user_id):
+        if user_id not in self.users:
+            self.users[user_id] = User(user_id)
+        return self.users[user_id]
+
+    def send(self, user_id, text, kb=None):
+        self.vk.messages.send(
+            user_id=user_id,
+            message=text,
+            keyboard=kb.get_keyboard() if kb else None,
+            random_id=random.randint(1, 2**31)
+        )
+        self.log(user_id, "bot", text)
+
+    def handle(self, user_id, text):
+        self.log(user_id, "user", text)
+        user = self.get_user(user_id)
+        t = text.strip().lower()
+
+        if t in ("в меню", "меню", "назад"):
+            user.reset_quiz()
+            user.state = "main_menu"
+            return self.send(user_id, "главное меню:", main_menu_kb())
+
+        if user.state == "main_menu":
+            return self._handle_main_menu(user, text)
+        if user.state == "topics":
+            return self._handle_topics(user, text)
+        if user.state == "topic_actions":
+            return self._handle_topic_actions(user, text)
+        if user.state == "quiz":
+            return self._handle_quiz(user, text)
+
+        user.state = "main_menu"
+        return self.send(user_id, "выберите пункт меню:", main_menu_kb())
+
+    def _handle_main_menu(self, user, text):
+        t = text.strip().lower()
+        if t == "темы":
+            user.state = "topics"
+            return self.send(user.user_id, "выберите тему:",
+                             topics_kb(list(self.content["topics"].keys())))
+        if t == "результаты":
+            return self._show_results(user)
+        if t == "помощь":
+            return self.send(user.user_id,
+                             "выбери тему, изучи теорию, пройди задания.",
+                             back_to_menu_kb())
+        return self.send(user.user_id, "выберите пункт меню:", main_menu_kb())
+
+    def _handle_topics(self, user, text):
+        topic = text.strip()
+        if topic in self.content["topics"]:
+            user.topic = topic
+            user.state = "topic_actions"
+            return self.send(user.user_id, f"тема: {topic}",
+                             topic_actions_kb())
+        return self.send(user.user_id, "нет такой темы",
+                         topics_kb(list(self.content["topics"].keys())))
+
+    def _handle_topic_actions(self, user, text):
+        t = text.strip().lower()
+        if t == "теория":
+            return self.send(user.user_id,
+                             self.content["topics"][user.topic]["theory"],
+                             topic_actions_kb())
+        if t == "задания":
+            user.current_tasks = self.content["topics"][user.topic]["tasks"]
+            user.task_index = 0
+            user.score = 0
+            user.state = "quiz"
+            return self._ask_task(user)
+        if t == "к темам":
+            user.state = "topics"
+            return self.send(user.user_id, "выберите тему:",
+                             topics_kb(list(self.content["topics"].keys())))
+        return self.send(user.user_id, "выберите действие:",
+                         topic_actions_kb())
+
+    def _handle_quiz(self, user, text):
+        task = user.current_tasks[user.task_index]
+        options = task["options"]
+        ans = text.strip()
+
+        matched = None
+        for i, opt in enumerate(options):
+            if opt.lower() == ans.lower():
+                matched = i
+                break
+
+        if matched is None:
+            return self.send(user.user_id, "выберите вариант кнопкой:",
+                             task_options_kb(options))
+
+        if matched == task["correct"]:
+            user.score += 1
+            feedback = f"верно. {task['explanation']}"
+        else:
+            feedback = (f"неверно. ответ: {options[task['correct']]}.\n"
+                        f"{task['explanation']}")
+
+        user.task_index += 1
+        if user.task_index >= len(user.current_tasks):
+            return self._finish_quiz(user, feedback)
+        self.send(user.user_id, feedback)
+        return self._ask_task(user)
+
+    def _ask_task(self, user):
+        task = user.current_tasks[user.task_index]
+        total = len(user.current_tasks)
+        return self.send(user.user_id,
+                         f"задание {user.task_index + 1}/{total}:\n"
+                         f"{task['question']}",
+                         task_options_kb(task["options"]))
+
+    def _finish_quiz(self, user, last_feedback):
+        total = len(user.current_tasks)
+        score = user.score
+        self.send(user.user_id, last_feedback)
+
+        uid = str(user.user_id)
+        self.history[uid]["quiz_results"].append({
+            "date": now_str(),
+            "topic": user.topic,
+            "score": score,
+            "total": total
+        })
+        save_json(self.history_path, self.history)
+
+        user.reset_quiz()
+        user.state = "main_menu"
+        return self.send(user.user_id,
+                         f"итог: {score}/{total}",
+                         main_menu_kb())
+
+    def _show_results(self, user):
+        uid = str(user.user_id)
+        results = self.history.get(uid, {}).get("quiz_results", [])
+        if not results:
+            return self.send(user.user_id, "результатов пока нет.",
+                             back_to_menu_kb())
+        lines = ["результаты:"]
+        for r in results[-5:]:
+            lines.append(f"- {r['topic']}: {r['score']}/{r['total']} "
+                         f"({r['date']})")
+        return self.send(user.user_id, "\n".join(lines), back_to_menu_kb())

@@ -1,0 +1,11 @@
+# vk образовательный бот
+
+бот для сообщества вконтакте: изучение python.
+
+## установка
+pip install vk_api python-dotenv
+
+## настройка
+1. создай .env с VK_TOKEN и VK_GROUP_ID
+2. в сообществе включи long poll api и сообщения
+3. запусти: python main.py

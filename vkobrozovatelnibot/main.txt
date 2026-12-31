@@ -1,0 +1,28 @@
+import os
+from dotenv import load_dotenv
+from vk_api import VkApi
+from vk_api.longpoll import VkLongPoll, VkEventType
+from bot_class import VKChatBot
+
+load_dotenv()
+TOKEN = os.getenv("VK_TOKEN")
+GROUP_ID = int(os.getenv("VK_GROUP_ID", "0"))
+
+
+def main():
+    vk_session = VkApi(token=TOKEN)
+    vk = vk_session.get_api()
+    longpoll = VkLongPoll(vk_session, group_id=GROUP_ID)
+    bot = VKChatBot(vk)
+    print("бот запущен")
+
+    for event in longpoll.listen():
+        if event.type == VkEventType.MESSAGE_NEW and event.to_me:
+            try:
+                bot.handle(event.user_id, event.text)
+            except Exception as e:
+                print(f"error: {e}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,37 @@
+{
+  "topics": {
+    "переменные": {
+      "theory": "переменная - именованная область памяти.\nпример:\nname = 'анна'\nage = 25",
+      "tasks": [
+        {
+          "question": "какой тип у 3.14?",
+          "options": ["int", "float", "str", "bool"],
+          "correct": 1,
+          "explanation": "числа с точкой - float."
+        }
+      ]
+    },
+    "условия": {
+      "theory": "if проверяет условие.\nif x > 0:\n    print('плюс')",
+      "tasks": [
+        {
+          "question": "что выведет: if 0: print('да') else: print('нет')?",
+          "options": ["да", "нет", "ошибка", "ничего"],
+          "correct": 1,
+          "explanation": "0 - ложь."
+        }
+      ]
+    },
+    "циклы": {
+      "theory": "for перебирает элементы.\nfor i in range(3):\n    print(i)",
+      "tasks": [
+        {
+          "question": "сколько раз: for i in range(4)?",
+          "options": ["3", "4", "5", "0"],
+          "correct": 1,
+          "explanation": "range(4) - четыре итерации."
+        }
+      ]
+    }
+  }
+}

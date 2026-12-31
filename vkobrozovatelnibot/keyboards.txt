@@ -1,0 +1,38 @@
+from vk_api.keyboard import VkKeyboard, VkKeyboardColor
+
+def main_menu_kb():
+    kb = VkKeyboard(one_time=False)
+    kb.add_button("темы", color=VkKeyboardColor.POSITIVE)
+    kb.add_line()
+    kb.add_button("результаты", color=VkKeyboardColor.PRIMARY)
+    kb.add_button("помощь", color=VkKeyboardColor.SECONDARY)
+    return kb
+
+def topics_kb(topics):
+    kb = VkKeyboard(one_time=False)
+    for t in topics:
+        kb.add_button(t, color=VkKeyboardColor.PRIMARY)
+        kb.add_line()
+    kb.add_button("в меню", color=VkKeyboardColor.NEGATIVE)
+    return kb
+
+def topic_actions_kb():
+    kb = VkKeyboard(one_time=False)
+    kb.add_button("теория", color=VkKeyboardColor.POSITIVE)
+    kb.add_button("задания", color=VkKeyboardColor.PRIMARY)
+    kb.add_line()
+    kb.add_button("к темам", color=VkKeyboardColor.NEGATIVE)
+    return kb
+
+def task_options_kb(options):
+    kb = VkKeyboard(one_time=False)
+    for opt in options:
+        kb.add_button(opt, color=VkKeyboardColor.PRIMARY)
+        kb.add_line()
+    kb.add_button("в меню", color=VkKeyboardColor.NEGATIVE)
+    return kb
+
+def back_to_menu_kb():
+    kb = VkKeyboard(one_time=False)
+    kb.add_button("в меню", color=VkKeyboardColor.NEGATIVE)
+    return kb
